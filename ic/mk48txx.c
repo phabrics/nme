@@ -157,9 +157,8 @@ _tme_mk48txx_bus_cycle(void *_mk48txx, struct tme_bus_cycle *cycle_init)
   tme_uint8_t buffer, value;
   struct tme_bus_cycle cycle_resp;
   unsigned int reg;
-  tme_time_t now;
+  time_t now;
   tme_date_t *now_date, now_date_buffer;
-  struct tm *now_tm, now_tm_buffer;
 
   /* recover our data structure: */
   mk48txx = (struct tme_mk48txx *) _mk48txx;
@@ -181,9 +180,14 @@ _tme_mk48txx_bus_cycle(void *_mk48txx, struct tme_bus_cycle *cycle_init)
        & (TME_MK48TXX_CSR_READ
 	  | TME_MK48TXX_CSR_WRITE)) == 0) {
 
-    /* sample the time of day: */
-    now = tme_thread_get_time();
-    now_date = tme_time_get_date(now, &now_date_buffer);
+    /* The thread clock may be monotonic.  The RTC needs calendar time. */
+    now = time(NULL);
+    if (now == (time_t) -1
+	|| (now_date = tme_time_get_date(TME_TIME_SET_SEC(now),
+					 &now_date_buffer)) == NULL) {
+      tme_mutex_unlock(&mk48txx->tme_mk48txx_mutex);
+      return (EIO);
+    }
 
     /* put the time-of-day into the registers: */
     mk48txx->tme_mk48txx_regs[TME_MK48TXX_REG_HOUR] = _tme_mk48txx_bcd_out(TME_DATE_HOUR(now_date));
@@ -193,7 +197,9 @@ _tme_mk48txx_bus_cycle(void *_mk48txx, struct tme_bus_cycle *cycle_init)
     mk48txx->tme_mk48txx_regs[TME_MK48TXX_REG_DAY] = _tme_mk48txx_bcd_out(TME_DATE_MDAY(now_date));
     mk48txx->tme_mk48txx_regs[TME_MK48TXX_REG_YEAR]
       = _tme_mk48txx_bcd_out((1900 + TME_DATE_YEAR(now_date)) - mk48txx->tme_mk48txx_year_zero);
-    mk48txx->tme_mk48txx_regs[TME_MK48TXX_REG_WDAY] = TME_DATE_WDAY(now_date);
+
+    /* The weekday register counts from one, tm_wday from zero. */
+    mk48txx->tme_mk48txx_regs[TME_MK48TXX_REG_WDAY] = TME_DATE_WDAY(now_date) + 1;
   }
 
   /* if this is a write: */
