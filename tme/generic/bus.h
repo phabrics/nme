@@ -190,6 +190,7 @@ do {							\
 /* internal bus connection types: */
 #define TME_BUS_CONNECTION_INT_FLAG_ADDRESSABLE		TME_BIT(0)
 #define TME_BUS_CONNECTION_INT_FLAG_CONTROLLER		TME_BIT(1)
+#define TME_BUS_CONNECTION_INT_FLAG_SLOT_IPL		TME_BIT(2)
 
 /* types: */
 struct tme_bus_tlb;
@@ -422,8 +423,8 @@ struct tme_bus_connection_int {
   /* the mask added to addresses sourced by this connection: */
   tme_bus_addr_t tme_bus_connection_int_sourced;
 
-  /* the single interrupt signal used by this connection, when
-     the connection doesn't know already: */
+  /* the interrupt signal for an unspecified interrupt, or the wired
+     IPL for a slot connection with an explicit IPL: */
   int tme_bus_connection_int_signal_int;
 
   /* the single interrupt vector used by this connection, when the

@@ -208,8 +208,13 @@ _tme_bus_signal(struct tme_bus_connection *conn_bus_edger, unsigned int signal)
     return (TME_THREADS_ERRNO(rc));
   }
   
-  /* if this device doesn't know its interrupt signal, fix it: */
-  if (signal == TME_BUS_SIGNAL_INT_UNSPEC) {
+  /* A card's interrupt number can differ from its wired IPL (e.g.,
+     SBus level 5 is IPL 7 on a sun4c).  Route both edges before
+     accounting for devices sharing an interrupt line: */
+  if (signal == TME_BUS_SIGNAL_INT_UNSPEC
+      || (TME_BUS_SIGNAL_IS_INT(signal)
+	  && (conn_bus_int_edger->tme_bus_connection_int_flags
+	      & TME_BUS_CONNECTION_INT_FLAG_SLOT_IPL))) {
     signal = conn_bus_int_edger->tme_bus_connection_int_signal_int;
     if (signal == TME_BUS_SIGNAL_INT_UNSPEC) {
       /* this bus connection is misconfigured: */
@@ -622,6 +627,7 @@ _tme_bus_connections_new(struct tme_element *element,
   arg_i = 1;
   conn_int->tme_bus_connection_int_vector_int = TME_BUS_INTERRUPT_VECTOR_UNDEF;
   bus_slot = NULL;
+  ipl = 0;
   for (;;) {
 
     /* the address of this connection: */
@@ -640,7 +646,8 @@ _tme_bus_connections_new(struct tme_element *element,
     /* the interrupt signal for this connection: */
     else if (TME_ARG_IS(args[arg_i + 0], "ipl")
 	     && args[arg_i + 1] != NULL
-	     && (ipl = atoi(args[arg_i + 1])) > 0) {
+	     && (ipl = atoi(args[arg_i + 1])) > 0
+	     && ipl < TME_BUS_SIGNAL_INDEX_INT(TME_BUS_SIGNAL_INT_UNSPEC)) {
       conn_int->tme_bus_connection_int_signal_int = TME_BUS_SIGNAL_INT(ipl);
       arg_i += 2;
     }
@@ -760,6 +767,11 @@ _tme_bus_connections_new(struct tme_element *element,
 			    _("INTERRUPT-VECTOR"));
     tme_free(conn_int);
     return (EINVAL);
+  }
+
+  /* Only a slot with an explicit IPL overrides a numbered interrupt: */
+  if (bus_slot != NULL && ipl != 0) {
+    conn_int->tme_bus_connection_int_flags |= TME_BUS_CONNECTION_INT_FLAG_SLOT_IPL;
   }
 
   /* fill in the bus connection: */
