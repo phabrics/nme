@@ -84,7 +84,7 @@ static struct { char mask; int bits_stored; } utf8Mapping[]= {
 
 /* TODO: odd maxx doesn't work (vncviewer bug) */
 
-static int enableResizable = 0, viewOnly, listenLoop;
+static int enableResizable = 0, viewOnly = 0, listenLoop;
 struct tme_sdl_screen {
   /* the generic screen structure */
   struct tme_screen screen;
@@ -320,10 +320,13 @@ static tme_keyboard_keyval_t _tme_sdl_keyval_from_name(const char *name) {
 static bool
 _tme_sdl_display_update(struct tme_display *display) {
   SDL_Event e;
-  int keydown = 0;
+  SDL_Keycode sym;
+  SDL_Keymod mod;
+  int keydown, kev;
   bool rc = true;
   
   while(SDL_PollEvent(&e)) {
+    keydown = 0;
     switch(e.type) {
 #ifdef _TME_HAVE_SDL2
     case SDL_WINDOWEVENT:
@@ -427,25 +430,23 @@ _tme_sdl_display_update(struct tme_display *display) {
     case SDL_KEYDOWN:
       keydown = 1;
     case SDL_KEYUP:
+      sym = e.key.keysym.sym;
+      mod = e.key.keysym.mod;
+
 #else
     case SDL_EVENT_KEY_DOWN:
       keydown = 1;
     case SDL_EVENT_KEY_UP:
+      sym = e.key.key;
+      mod = e.key.mod;
+
 #endif
       if (viewOnly)
 	break;
-#ifdef _TME_HAVE_SDL2
-      SDL_Keycode sym = e.key.keysym.sym;
-      SDL_Keymod mod = e.key.keysym.mod;
 
-      _tme_keyboard_key_event(keydown | mod<<1,
-			      sdl_to_tme_keysym(sym), display);
-#else
-      SDL_Keycode sym = e.key.key;
-      SDL_Keymod mod = e.key.mod;
-
-      int kev = _tme_keyboard_key_event(keydown | mod<<1,
+      kev = _tme_keyboard_key_event(keydown | mod<<1,
 					sdl_to_tme_keysym(sym), display);
+#ifndef _TME_HAVE_SDL2
       if (keydown && kev == NME_SCREEN_KEY_FULLSCREEN) {
 	for (struct tme_sdl_screen *screen = display->tme_display_screens;
 	     screen != NULL;

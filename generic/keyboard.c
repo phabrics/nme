@@ -353,7 +353,7 @@ static int _tme_keyboard_buffer_out1_bottom _TME_P((struct tme_keyboard_buffer_i
 						    tme_uint32_t));
 
 /* this is for debugging only: */
-#if 0
+#ifdef DEBUG_KEYBOARD
 static void
 _tme_keyboard_debug(const struct tme_keyboard_buffer_int *buffer,
 		    const char *stage,
@@ -2449,8 +2449,9 @@ _tme_keyboard_buffer_in0_bottom(struct tme_keyboard_buffer_int *buffer,
     keysym->tme_keysym_state_in0_press_time = event->tme_keyboard_event_time;
 
     /* set any modifier in the mask: */
-    assert (buffer->tme_keyboard_buffer_int_in0_modifiers
-	    == event->tme_keyboard_event_modifiers);
+    if(!pressed_old)
+      assert (buffer->tme_keyboard_buffer_int_in0_modifiers
+	      == event->tme_keyboard_event_modifiers);
     if (modifier != TME_KEYBOARD_MODIFIER_NONE) {
       buffer->tme_keyboard_buffer_int_in0_modifiers |= (1 << modifier);
     }
