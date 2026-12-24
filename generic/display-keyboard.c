@@ -599,6 +599,7 @@ _tme_keyboard_connections_new(struct tme_display *display,
     conn_keyboard->tme_keyboard_connection_ctrl = _tme_keyboard_ctrl;
     conn_keyboard->tme_keyboard_connection_read = _tme_keyboard_read;
     conn_keyboard->tme_keyboard_connection_lookup = _tme_keyboard_lookup;
+    conn_keyboard->tme_keyboard_connection_keyval_name = display->tme_display_keyval_name;
 
     /* return the connection side possibility: */
     *_conns = conn;
@@ -621,6 +622,8 @@ _tme_keyboard_new(struct tme_display *display)
     = tme_keyboard_buffer_new(1024);
   display->tme_display_keyboard_buffer->tme_keyboard_buffer_log_handle
     = &display->tme_display_element->tme_element_log_handle;
+  display->tme_display_keyboard_buffer->tme_keyboard_buffer_keyval_name
+    = display->tme_display_keyval_name;
 
   /* allocate the keysyms hash: */
   display->tme_display_keyboard_keysyms

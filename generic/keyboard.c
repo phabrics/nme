@@ -280,6 +280,7 @@ struct tme_keyboard_buffer_int {
 #define tme_keyboard_buffer_int_tail tme_keyboard_buffer.tme_keyboard_buffer_tail
 #define tme_keyboard_buffer_int_events tme_keyboard_buffer.tme_keyboard_buffer_events
 #define tme_keyboard_buffer_int_log_handle tme_keyboard_buffer.tme_keyboard_buffer_log_handle
+#define tme_keyboard_buffer_int_keyval_name tme_keyboard_buffer.tme_keyboard_buffer_keyval_name
 
   /* the keysyms state, common to all stages: */
   tme_hash_t tme_keyboard_buffer_int_keysyms_state;
@@ -362,15 +363,14 @@ _tme_keyboard_debug(const struct tme_keyboard_buffer_int *buffer,
 		    tme_uint32_t event_time)
 {
   struct tme_log_handle *handle;
-  const char *string;
-  extern const char *_tme_gtk_keyboard_keyval_name _TME_P((tme_keyboard_keyval_t));
-
+  const char *string=NULL;
+  
   handle = buffer->tme_keyboard_buffer_int_log_handle;
   if (handle == NULL) {
     return;
   }
-
-  string = _tme_gtk_keyboard_keyval_name(keyval);
+  
+  string = buffer->tme_keyboard_buffer_int_keyval_name(keyval);
   if (string == NULL) {
     string = "???";
   }

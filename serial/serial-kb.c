@@ -709,6 +709,9 @@ _tme_serial_kb_connection_make(struct tme_connection *conn,
       tme_free_string_array(serial_kb->tme_serial_kb_map, -1);
       serial_kb->tme_serial_kb_map = NULL;
 
+      serial_kb->tme_serial_kb_keyboard_buffer->tme_keyboard_buffer_keyval_name
+	= conn_keyboard->tme_keyboard_connection_keyval_name;
+
       /* tell the other side of the connection that we're done looking
 	 up keysyms.  again, to avoid deadlock we have to make the
 	 call with our own mutex unlocked: */
@@ -775,7 +778,8 @@ _tme_serial_kb_connections_new(struct tme_element *element,
     conn_keyboard->tme_keyboard_connection_ctrl = _tme_serial_kb_keyboard_ctrl;
     conn_keyboard->tme_keyboard_connection_read = NULL;
     conn_keyboard->tme_keyboard_connection_lookup = NULL;
-
+    conn_keyboard->tme_keyboard_connection_keyval_name = NULL;
+    
     /* return the connection side possibility: */
     *_conns = conn;
   }

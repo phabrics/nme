@@ -192,6 +192,9 @@ struct tme_keyboard_buffer {
 
   /* any log handle: */
   struct tme_log_handle *tme_keyboard_buffer_log_handle;
+
+  /* pointer to display's keyval name function: */
+  char *(*tme_keyboard_buffer_keyval_name)(tme_keyboard_keyval_t);
 };
 
 /* a keyboard connection: */
@@ -211,6 +214,8 @@ struct tme_keyboard_connection {
   /* this is called to lookup the keyval for a string: */
   tme_keyboard_keyval_t (*tme_keyboard_connection_lookup) _TME_P((struct tme_keyboard_connection *,
 								  _tme_const struct tme_keyboard_lookup *));
+  /* pointer to display's keyval name function: */
+  char *(*tme_keyboard_connection_keyval_name)(tme_keyboard_keyval_t);
 };
 
 /* prototypes: */
