@@ -425,8 +425,11 @@ _tme_isil7170_bus_cycle(void *_isil7170, struct tme_bus_cycle *cycle_init)
 	  && reg == TME_ISIL7170_REG_CMD)) {
 
     /* sample the time of day: */
-    now = tme_thread_get_time();
-    now_date = tme_time_get_date(now, &now_date_buffer);
+    now = tme_thread_def_time();
+    if ((now_date = tme_time_get_date(now, &now_date_buffer)) == NULL) {
+      tme_mutex_unlock(&isil7170->tme_isil7170_mutex);
+      return (EIO);
+    }
 
     /* put the time-of-day into the registers: */
     isil7170->tme_isil7170_regs[TME_ISIL7170_REG_CSEC] = TME_TIME_GET_MSEC(now % TME_FRAC_PER_SEC) / 10;

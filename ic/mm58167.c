@@ -127,7 +127,7 @@ _tme_mm58167_bus_cycle(void *_mm58167, struct tme_bus_cycle *cycle_init)
 
   /* sample the time, and drop from microsecond accuracy to
      millisecond accuracy: */
-  now = tme_thread_get_time();
+  now = tme_thread_def_time();
   //  TME_TIME_SET_MSEC(now, TME_TIME_GET_MSEC(now));
 
   /* if the seconds value has changed, convert it, and an update is
@@ -135,7 +135,10 @@ _tme_mm58167_bus_cycle(void *_mm58167, struct tme_bus_cycle *cycle_init)
   if (TME_TIME_GET_SEC(now)
       != TME_TIME_GET_SEC(mm58167->tme_mm58167_sampled_time)) {
     mm58167->tme_mm58167_status |= TME_MM58167_STATUS_RIPPLING;
-    now_date = tme_time_get_date(now, &mm58167->tme_mm58167_sampled_date);
+    if ((now_date = tme_time_get_date(now, &mm58167->tme_mm58167_sampled_date)) == NULL) {
+      tme_mutex_unlock(&mm58167->tme_mm58167_mutex);
+      return (EIO);
+    }
     if (now_date != &mm58167->tme_mm58167_sampled_date) {
       mm58167->tme_mm58167_sampled_date = *now_date;
     }
@@ -187,10 +190,10 @@ _tme_mm58167_bus_cycle(void *_mm58167, struct tme_bus_cycle *cycle_init)
     /* dispatch on the register: */
     switch (reg) {
     case TME_MM58167_REG_MSEC_XXX:
-      value = TME_TIME_GET_MSEC(now % TME_FRAC_PER_SEC);
-      break;
     case TME_MM58167_REG_CSEC:
-      value = TME_TIME_GET_MSEC(now % TME_FRAC_PER_SEC) / 10;
+      value = TME_DATE_MSEC(now_date);
+      value = (value<1000) ? (value) : (TME_TIME_GET_MSEC(now % TME_FRAC_PER_SEC));
+      if (reg==TME_MM58167_REG_CSEC) value/=10;
       break;
     case TME_MM58167_REG_SEC:
       value = TME_DATE_SEC(now_date);

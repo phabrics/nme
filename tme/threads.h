@@ -259,9 +259,26 @@ void tme_threads_init(int mode);
 /* time: */
 #define tme_thread_get_time() ((thread_mode & NME_THREADS_ENABLE) ? (tme_thread_time()) : (tme_fiber_get_time()))
 
-#if defined(_TME_HAVE_GMTIME_R) || defined(_TME_HAVE_GMTIME_S) || defined(_TME_HAVE_GMTIME)
+#if defined(WIN32) || defined(_TME_HAVE_GMTIME_R) || defined(_TME_HAVE_GMTIME_S) || defined(_TME_HAVE_GMTIME)
+#ifdef WIN32
+typedef SYSTEMTIME tme_date_t;
+#else
 typedef struct tm tme_date_t;
+#endif
 static _tme_inline tme_date_t *tme_time_get_date _TME_P((tme_time_t time, tme_date_t *date)) {
+#ifdef WIN32
+  FILETIME filetime;
+  ULARGE_INTEGER _time;
+#ifdef TME_HAVE_INT64_T
+  _time.QuadPart = time;
+#else
+  _time.u.LowPart = time;
+  _time.u.HighPart = time >> 32;
+#endif
+  filetime.dwHighDateTime = _time.u.HighPart;
+  filetime.dwLowDateTime = _time.u.LowPart;
+  return (FileTimeToSystemTime(&filetime, date)) ? (date) : (NULL);
+#else
   time_t sec = TME_TIME_GET_SEC(time);
 #ifdef _TME_HAVE_GMTIME_S
   gmtime_s(date, &sec);
@@ -271,14 +288,30 @@ static _tme_inline tme_date_t *tme_time_get_date _TME_P((tme_time_t time, tme_da
 #else
   return date = gmtime(&sec);
 #endif
+#endif
 }
+#else
+#error "No time-to-date function available on system"
+#endif
+
+#ifdef WIN32
+#define TME_DATE_MSEC(date) ((date)->wMilliseconds)
+#define TME_DATE_SEC(date) ((date)->wSecond)
+#define TME_DATE_MIN(date) ((date)->wMinute)
+#define TME_DATE_HOUR(date) ((date)->wHour)
+#define TME_DATE_WDAY(date) ((date)->wDayOfWeek)
+#define TME_DATE_MDAY(date) ((date)->wDay)
+#define TME_DATE_MONTH(date) ((date)->wMonth + 1)
+#define TME_DATE_YEAR(date) ((date)->wYear)
+#else
+#define TME_DATE_MSEC(date) (1000)
 #define TME_DATE_SEC(date) ((date)->tm_sec)
 #define TME_DATE_MIN(date) ((date)->tm_min)
 #define TME_DATE_HOUR(date) ((date)->tm_hour)
 #define TME_DATE_WDAY(date) ((date)->tm_wday)
 #define TME_DATE_MDAY(date) ((date)->tm_mday)
 #define TME_DATE_MONTH(date) ((date)->tm_mon + 1)
-#define TME_DATE_YEAR(date) ((date)->tm_year)
+#define TME_DATE_YEAR(date) (1900 + (date)->tm_year)
 #endif
 
 /* I/O: */
