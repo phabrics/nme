@@ -65,38 +65,7 @@ extern int thread_mode;
 
 #include "threads-fiber.h"
 
-static _tme_inline tme_time_t tme_thread_def_time _TME_P((void)) {
-#ifdef WIN32
-  #define TME_DEF_FRAC_PER_SEC 10000000
-  FILETIME filetime;
-  ULARGE_INTEGER _time;
-  GetSystemTimeAsFileTime(&filetime);
-  _time.u.HighPart = filetime.dwHighDateTime;
-  _time.u.LowPart = filetime.dwLowDateTime;
-#ifdef TME_HAVE_INT64_T
-  return _time.QuadPart;
-#else
-  return (_time.u.LowPart) | (_time.u.HighPart << 32);
-#endif
-#elif defined(USE_GETTIMEOFDAY) || !defined(_TME_HAVE_CLOCK_GETTIME)
-#define TME_DEF_FRAC_PER_SEC 1000000
-  struct timeval tv;
-  gettimeofday(&tv, NULL);
-  return tv.tv_sec * TME_DEF_FRAC_PER_SEC + tv.tv_usec;
-#else
-#define TME_DEF_FRAC_PER_SEC 1000000000
-  struct timespec ts;
-  clock_gettime(CLOCK_REALTIME, &ts);
-  return ts.tv_sec * TME_DEF_FRAC_PER_SEC + ts.tv_nsec;
-#endif
-}
-
-#ifdef TME_THREAD_FRAC_PER_SEC
-#define TME_FRAC_PER_SEC ((thread_mode & NME_THREADS_ENABLE) ? (TME_THREAD_FRAC_PER_SEC) : (TME_DEF_FRAC_PER_SEC))
-#else
-#define TME_FRAC_PER_SEC TME_DEF_FRAC_PER_SEC
-#define tme_thread_time tme_thread_def_time
-#endif
+tme_time_t tme_thread_def_time _TME_P((void));
 
 #define TME_NSEC_PER_TICK (1000000000 / TME_FRAC_PER_SEC)
 #define TME_FRAC_PER_MSEC (TME_FRAC_PER_SEC / 1000)
@@ -110,22 +79,6 @@ static _tme_inline tme_time_t tme_thread_def_time _TME_P((void)) {
 #define TME_TIME_SET_MSEC(a) ((tme_time_t)(a) * TME_FRAC_PER_MSEC)
 #define TME_TIME_SET_USEC(a) ((tme_time_t)(a) * TME_FRAC_PER_USEC)
 #define TME_TIME_SET_NSEC(a) ((tme_time_t)(a) / TME_NSEC_PER_TICK)
-
-static _tme_inline void tme_thread_get_timeout(tme_time_t sleep, tme_thread_time_t *timeout, int abs) {
-#ifdef TME_THREADS_SDL
-  /* ignore abs argument as we SDL API assumes relative time: */
-  *(timeout) = TME_TIME_GET_MSEC(sleep);
-#endif
-#ifdef TME_THREADS_GLIB
-  if(abs) sleep += tme_thread_time();
-  *(timeout) = TME_TIME_GET_USEC(sleep);
-#endif
-#ifdef TME_THREADS_POSIX
-  if(abs) sleep += tme_thread_time();
-  timeout->tv_sec = TME_TIME_GET_SEC(sleep);
-  timeout->tv_nsec = TME_TIME_GET_NSEC(sleep % TME_FRAC_PER_SEC);
-#endif
-}
 
 #define tme_get_timeout(s,t,a) ((thread_mode & NME_THREADS_ENABLE) ? (tme_thread_get_timeout(s,&((t).thread),a)) : ((t).fiber=(s)))
 
@@ -259,60 +212,7 @@ void tme_threads_init(int mode);
 /* time: */
 #define tme_thread_get_time() ((thread_mode & NME_THREADS_ENABLE) ? (tme_thread_time()) : (tme_fiber_get_time()))
 
-#if defined(WIN32) || defined(_TME_HAVE_GMTIME_R) || defined(_TME_HAVE_GMTIME_S) || defined(_TME_HAVE_GMTIME)
-#ifdef WIN32
-typedef SYSTEMTIME tme_date_t;
-#else
-typedef struct tm tme_date_t;
-#endif
-static _tme_inline tme_date_t *tme_time_get_date _TME_P((tme_time_t time, tme_date_t *date)) {
-#ifdef WIN32
-  FILETIME filetime;
-  ULARGE_INTEGER _time;
-#ifdef TME_HAVE_INT64_T
-  _time.QuadPart = time;
-#else
-  _time.u.LowPart = time;
-  _time.u.HighPart = time >> 32;
-#endif
-  filetime.dwHighDateTime = _time.u.HighPart;
-  filetime.dwLowDateTime = _time.u.LowPart;
-  return (FileTimeToSystemTime(&filetime, date)) ? (date) : (NULL);
-#else
-  time_t sec = TME_TIME_GET_SEC(time);
-#ifdef _TME_HAVE_GMTIME_S
-  gmtime_s(date, &sec);
-  return date;
-#elif defined(_TME_HAVE_GMTIME_R)
-  return gmtime_r(&sec, date);
-#else
-  return date = gmtime(&sec);
-#endif
-#endif
-}
-#else
-#error "No time-to-date function available on system"
-#endif
-
-#ifdef WIN32
-#define TME_DATE_MSEC(date) ((date)->wMilliseconds)
-#define TME_DATE_SEC(date) ((date)->wSecond)
-#define TME_DATE_MIN(date) ((date)->wMinute)
-#define TME_DATE_HOUR(date) ((date)->wHour)
-#define TME_DATE_WDAY(date) ((date)->wDayOfWeek)
-#define TME_DATE_MDAY(date) ((date)->wDay)
-#define TME_DATE_MONTH(date) ((date)->wMonth + 1)
-#define TME_DATE_YEAR(date) ((date)->wYear)
-#else
-#define TME_DATE_MSEC(date) (1000)
-#define TME_DATE_SEC(date) ((date)->tm_sec)
-#define TME_DATE_MIN(date) ((date)->tm_min)
-#define TME_DATE_HOUR(date) ((date)->tm_hour)
-#define TME_DATE_WDAY(date) ((date)->tm_wday)
-#define TME_DATE_MDAY(date) ((date)->tm_mday)
-#define TME_DATE_MONTH(date) ((date)->tm_mon + 1)
-#define TME_DATE_YEAR(date) (1900 + (date)->tm_year)
-#endif
+tme_date_t *tme_time_def_date _TME_P((tme_time_t time, tme_date_t *date));
 
 /* I/O: */
 #ifdef WIN32

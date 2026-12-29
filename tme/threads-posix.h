@@ -83,7 +83,50 @@ typedef pthread_cond_t tme_thread_cond_t;
 #define TME_THREAD_TIMEDLOCK		(1000)
 #define TME_THREAD_DEADLOCK_SLEEP	abort
 
+#ifdef TME_FRAC_PER_SEC
+#error "Multiple conflicting thread models defined in posix"
+#elif defined(WIN32)
+#define TME_FRAC_PER_SEC 10000000
+#elif defined(USE_GETTIMEOFDAY) || !defined(_TME_HAVE_CLOCK_GETTIME)
+#define TME_FRAC_PER_SEC 1000000
+#else
+#define TME_FRAC_PER_SEC 1000000000
+#endif
+
+#define tme_thread_time tme_thread_def_time
+
 typedef struct timespec tme_thread_time_t;
+
+static _tme_inline void tme_thread_get_timeout(tme_time_t sleep, tme_thread_time_t *timeout, int abs) {
+  if(abs) sleep += tme_thread_time();
+  timeout->tv_sec = sleep / TME_FRAC_PER_SEC;
+  timeout->tv_nsec = sleep * (1000000000 / TME_FRAC_PER_SEC) % TME_FRAC_PER_SEC;
+}
+
+/* date handling: */
+#ifdef WIN32
+typedef SYSTEMTIME tme_date_t;
+#define TME_DATE_MSEC(date) ((date)->wMilliseconds)
+#define TME_DATE_SEC(date) ((date)->wSecond)
+#define TME_DATE_MIN(date) ((date)->wMinute)
+#define TME_DATE_HOUR(date) ((date)->wHour)
+#define TME_DATE_WDAY(date) ((date)->wDayOfWeek)
+#define TME_DATE_MDAY(date) ((date)->wDay)
+#define TME_DATE_MONTH(date) ((date)->wMonth + 1)
+#define TME_DATE_YEAR(date) ((date)->wYear)
+#else
+typedef struct tm tme_date_t;
+#define TME_DATE_MSEC(date) (1000)
+#define TME_DATE_SEC(date) ((date)->tm_sec)
+#define TME_DATE_MIN(date) ((date)->tm_min)
+#define TME_DATE_HOUR(date) ((date)->tm_hour)
+#define TME_DATE_WDAY(date) ((date)->tm_wday)
+#define TME_DATE_MDAY(date) ((date)->tm_mday)
+#define TME_DATE_MONTH(date) ((date)->tm_mon + 1)
+#define TME_DATE_YEAR(date) (1900 + (date)->tm_year)
+#endif
+
+#define tme_time_get_date tme_time_def_date
 
 /* threads: */
 typedef void *_tme_thret;

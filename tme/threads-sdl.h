@@ -73,10 +73,10 @@ typedef SDL_Condition *tme_thread_cond_t;
 #define TME_THREAD_DEADLOCK_SLEEP	abort
 
 /* time: */
-#ifdef TME_THREAD_FRAC_PER_SEC
+#ifdef TME_FRAC_PER_SEC
 #error "Multiple conflicting thread models defined in sdl"
 #else
-#define TME_THREAD_FRAC_PER_SEC SDL_NS_PER_SECOND
+#define TME_FRAC_PER_SEC SDL_NS_PER_SECOND
 #endif
 
 static _tme_inline tme_time_t tme_thread_time _TME_P((void)) {
@@ -86,6 +86,22 @@ static _tme_inline tme_time_t tme_thread_time _TME_P((void)) {
 }
 
 typedef tme_int32_t tme_thread_time_t;
+
+/* ignore abs argument as we SDL API assumes relative time: */
+#define tme_thread_get_timeout(sleep,timeout,abs) *(timeout) = (sleep) / (TME_FRAC_PER_SEC / 1000)
+
+/* date handling: */
+typedef SDL_DateTime tme_date_t;
+#define TME_DATE_MSEC(date) ((date)->nanosecond * 1000000)
+#define TME_DATE_SEC(date) ((date)->second)
+#define TME_DATE_MIN(date) ((date)->minute)
+#define TME_DATE_HOUR(date) ((date)->hour)
+#define TME_DATE_WDAY(date) ((date)->day_of_week)
+#define TME_DATE_MDAY(date) ((date)->day)
+#define TME_DATE_MONTH(date) ((date)->month)
+#define TME_DATE_YEAR(date) ((date)->year)
+
+#define tme_time_get_date(time,date) ((SDL_TimeToDateTime(time, date, false)) ? (date) : (NULL))
 
 /* threads: */
 typedef int *_tme_thret;

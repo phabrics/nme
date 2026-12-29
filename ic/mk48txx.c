@@ -181,7 +181,7 @@ _tme_mk48txx_bus_cycle(void *_mk48txx, struct tme_bus_cycle *cycle_init)
 	  | TME_MK48TXX_CSR_WRITE)) == 0) {
 
     /* The thread clock may be monotonic.  The RTC needs calendar time. */
-    now = tme_thread_def_time();
+    now = tme_thread_time();
     if ((now_date = tme_time_get_date(now, &now_date_buffer)) == NULL) {
       tme_mutex_unlock(&mk48txx->tme_mk48txx_mutex);
       return (EIO);

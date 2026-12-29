@@ -70,19 +70,38 @@ typedef GCond tme_thread_cond_t;
 #define TME_THREAD_DEADLOCK_SLEEP	abort
 
 /* time: */
-#ifdef TME_THREAD_FRAC_PER_SEC
+#ifdef TME_FRAC_PER_SEC
 #error "Multiple conflicting thread models defined in glib"
 #else
-#ifdef G_NSEC_PER_SEC
-#define TME_THREAD_FRAC_PER_SEC G_NSEC_PER_SEC
-#define tme_thread_time g_get_monotonic_time_ns
-#else
-#define TME_THREAD_FRAC_PER_SEC G_USEC_PER_SEC
-#define tme_thread_time g_get_monotonic_time
-#endif
+/*#ifdef G_NSEC_PER_SEC
+#define TME_FRAC_PER_SEC G_NSEC_PER_SEC
+#define tme_thread_time g_get_real_time_ns
+#else */
+#define TME_FRAC_PER_SEC G_USEC_PER_SEC
+#define tme_thread_time g_get_real_time
+//#endif
 #endif
 
 typedef gint64 tme_thread_time_t;
+
+static _tme_inline void tme_thread_get_timeout(tme_time_t sleep, tme_thread_time_t *timeout, int abs) {
+  if(abs) sleep += tme_thread_time();
+  *(timeout) = (sleep) / (TME_FRAC_PER_SEC / 1000000);
+}
+
+/* date handling: */
+typedef GDateTime tme_date_t;
+#define TME_DATE_MSEC(date) (g_date_time_get_microsecond(date) * 1000)
+#define TME_DATE_SEC g_date_time_get_second
+#define TME_DATE_MIN g_date_time_get_minute
+#define TME_DATE_HOUR g_date_time_get_hour
+#define TME_DATE_WDAY g_date_time_get_day_of_week
+#define TME_DATE_MDAY g_date_time_get_day
+#define TME_DATE_MONTH g_date_time_get_month
+#define TME_DATE_YEAR g_date_time_get_year
+
+/* NB: returned date needs to be freed by calling g_date_time_unref(date): */
+#define tme_time_get_date(time,date) g_date_time_new_from_unix_utc_usec(time)
 
 /* threads: */
 typedef gpointer _tme_thret;
