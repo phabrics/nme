@@ -96,12 +96,13 @@ typedef GDateTime tme_date_t;
 #define TME_DATE_MIN g_date_time_get_minute
 #define TME_DATE_HOUR g_date_time_get_hour
 #define TME_DATE_WDAY g_date_time_get_day_of_week
-#define TME_DATE_MDAY g_date_time_get_day
+#define TME_DATE_MDAY g_date_time_get_day_of_month
 #define TME_DATE_MONTH g_date_time_get_month
 #define TME_DATE_YEAR g_date_time_get_year
 
 /* NB: returned date needs to be freed by calling g_date_time_unref(date): */
-#define tme_time_get_date(time,date) g_date_time_new_from_unix_utc_usec(time)
+#define tme_time_get_date(time) g_date_time_new_from_unix_utc_usec(time)
+#define tme_date_unref g_date_time_unref
 
 /* threads: */
 typedef gpointer _tme_thret;

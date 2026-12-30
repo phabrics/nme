@@ -101,7 +101,16 @@ typedef SDL_DateTime tme_date_t;
 #define TME_DATE_MONTH(date) ((date)->month)
 #define TME_DATE_YEAR(date) ((date)->year)
 
-#define tme_time_get_date(time,date) ((SDL_TimeToDateTime(time, date, false)) ? (date) : (NULL))
+static _tme_inline tme_date_t *tme_time_get_date(tme_time_t time) {
+  tme_date_t *date = tme_new(tme_date_t, 1);
+  if(!SDL_TimeToDateTime(time, date, false)) {
+    tme_free(date);
+    date = NULL;
+  }
+  return date;
+}
+
+#define tme_date_unref tme_free
 
 /* threads: */
 typedef int *_tme_thret;

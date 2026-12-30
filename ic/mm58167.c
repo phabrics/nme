@@ -82,7 +82,7 @@ struct tme_mm58167 {
   tme_time_t tme_mm58167_sampled_time;
 
   /* the date for the last time sampled: */
-  tme_date_t tme_mm58167_sampled_date;
+  tme_date_t *tme_mm58167_sampled_date;
 
   /* the status register: */
   tme_uint8_t tme_mm58167_status;
@@ -127,7 +127,7 @@ _tme_mm58167_bus_cycle(void *_mm58167, struct tme_bus_cycle *cycle_init)
 
   /* sample the time, and drop from microsecond accuracy to
      millisecond accuracy: */
-  now = tme_thread_def_time();
+  now = tme_thread_get_time();
   //  TME_TIME_SET_MSEC(now, TME_TIME_GET_MSEC(now));
 
   /* if the seconds value has changed, convert it, and an update is
@@ -135,12 +135,13 @@ _tme_mm58167_bus_cycle(void *_mm58167, struct tme_bus_cycle *cycle_init)
   if (TME_TIME_GET_SEC(now)
       != TME_TIME_GET_SEC(mm58167->tme_mm58167_sampled_time)) {
     mm58167->tme_mm58167_status |= TME_MM58167_STATUS_RIPPLING;
-    if ((now_date = tme_time_get_date(now, &mm58167->tme_mm58167_sampled_date)) == NULL) {
+    if ((now_date = tme_time_get_date(now)) == NULL) {
       tme_mutex_unlock(&mm58167->tme_mm58167_mutex);
       return (EIO);
     }
-    if (now_date != &mm58167->tme_mm58167_sampled_date) {
-      mm58167->tme_mm58167_sampled_date = *now_date;
+    if (now_date != mm58167->tme_mm58167_sampled_date) {
+      tme_date_unref(now_date);
+      mm58167->tme_mm58167_sampled_date = now_date;
     }
   }
 
@@ -155,7 +156,7 @@ _tme_mm58167_bus_cycle(void *_mm58167, struct tme_bus_cycle *cycle_init)
   mm58167->tme_mm58167_sampled_time = now;
 
   /* get the converted time: */
-  now_date = &mm58167->tme_mm58167_sampled_date;
+  now_date = mm58167->tme_mm58167_sampled_date;
     
   /* if this is a write: */
   if (cycle_init->tme_bus_cycle_type == TME_BUS_CYCLE_WRITE) {

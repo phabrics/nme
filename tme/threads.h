@@ -65,8 +65,6 @@ extern int thread_mode;
 
 #include "threads-fiber.h"
 
-tme_time_t tme_thread_def_time _TME_P((void));
-
 #define TME_NSEC_PER_TICK (1000000000 / TME_FRAC_PER_SEC)
 #define TME_FRAC_PER_MSEC (TME_FRAC_PER_SEC / 1000)
 #define TME_FRAC_PER_USEC (TME_FRAC_PER_SEC / 1000000)
@@ -211,8 +209,6 @@ void tme_threads_init(int mode);
 
 /* time: */
 #define tme_thread_get_time() ((thread_mode & NME_THREADS_ENABLE) ? (tme_thread_time()) : (tme_fiber_get_time()))
-
-tme_date_t *tme_time_def_date _TME_P((tme_time_t time, tme_date_t *date));
 
 /* I/O: */
 #ifdef WIN32
