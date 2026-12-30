@@ -400,7 +400,7 @@ _tme_isil7170_bus_cycle(void *_isil7170, struct tme_bus_cycle *cycle_init)
   struct tme_bus_cycle cycle_resp;
   unsigned int reg;
   tme_time_t now;
-  tme_date_t *now_date, now_date_buffer;
+  tme_date_t *now_date;
 
   /* recover our data structure: */
   isil7170 = (struct tme_isil7170 *) _isil7170;
@@ -426,7 +426,10 @@ _tme_isil7170_bus_cycle(void *_isil7170, struct tme_bus_cycle *cycle_init)
 
     /* sample the time of day: */
     now = tme_thread_get_time();
-    now_date = tme_time_get_date(now, &now_date_buffer);
+    if ((now_date = tme_time_get_date(now)) == NULL) {
+      tme_mutex_unlock(&isil7170->tme_isil7170_mutex);
+      return (EIO);
+    }
 
     /* put the time-of-day into the registers: */
     isil7170->tme_isil7170_regs[TME_ISIL7170_REG_CSEC] = TME_TIME_GET_MSEC(now % TME_FRAC_PER_SEC) / 10;
@@ -437,6 +440,7 @@ _tme_isil7170_bus_cycle(void *_isil7170, struct tme_bus_cycle *cycle_init)
     isil7170->tme_isil7170_regs[TME_ISIL7170_REG_DAY] = TME_DATE_MDAY(now_date);
     isil7170->tme_isil7170_regs[TME_ISIL7170_REG_YEAR] = TME_DATE_YEAR(now_date);
     isil7170->tme_isil7170_regs[TME_ISIL7170_REG_DOW] = TME_DATE_WDAY(now_date);
+    tme_date_unref(now_date);
   }
 
   /* if this is a write: */
