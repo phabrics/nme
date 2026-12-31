@@ -83,18 +83,16 @@ typedef pthread_cond_t tme_thread_cond_t;
 #define TME_THREAD_TIMEDLOCK		(1000)
 #define TME_THREAD_DEADLOCK_SLEEP	abort
 
-#ifdef TME_FRAC_PER_SEC
-#error "Multiple conflicting thread models defined in posix"
-#elif defined(WIN32)
-#define TME_FRAC_PER_SEC 10000000
-#elif defined(USE_GETTIMEOFDAY) || !defined(_TME_HAVE_CLOCK_GETTIME)
-#define TME_FRAC_PER_SEC 1000000
-#else
-#define TME_FRAC_PER_SEC 1000000000
+#if defined(WIN32) && !defined(USE_SYS_DATE_TIME)
+#define NME_WIN32_DATE_TIME
 #endif
 
+#ifdef TME_FRAC_PER_SEC
+#error "Multiple conflicting thread models defined in posix"
+#else
 static _tme_inline tme_time_t tme_thread_time() {
-#ifdef WIN32
+#ifdef NME_WIN32_DATE_TIME
+#define TME_FRAC_PER_SEC 10000000
   FILETIME filetime;
   ULARGE_INTEGER _time;
   GetSystemTimeAsFileTime(&filetime);
@@ -106,15 +104,18 @@ static _tme_inline tme_time_t tme_thread_time() {
   return (_time.u.LowPart) | (_time.u.HighPart << 32);
 #endif
 #elif defined(USE_GETTIMEOFDAY) || !defined(_TME_HAVE_CLOCK_GETTIME)
+#define TME_FRAC_PER_SEC 1000000
   struct timeval tv;
   gettimeofday(&tv, NULL);
-  return tv.tv_sec * TME_DEF_FRAC_PER_SEC + tv.tv_usec;
+  return tv.tv_sec * TME_FRAC_PER_SEC + tv.tv_usec;
 #else
+#define TME_FRAC_PER_SEC 1000000000
   struct timespec ts;
   clock_gettime(CLOCK_REALTIME, &ts);
-  return ts.tv_sec * TME_DEF_FRAC_PER_SEC + ts.tv_nsec;
+  return ts.tv_sec * TME_FRAC_PER_SEC + ts.tv_nsec;
 #endif
 }
+#endif
 
 typedef struct timespec tme_thread_time_t;
 
@@ -125,7 +126,7 @@ static _tme_inline void tme_thread_get_timeout(tme_time_t sleep, tme_thread_time
 }
 
 /* date handling: */
-#ifdef WIN32
+#ifdef NME_WIN32_DATE_TIME
 typedef SYSTEMTIME tme_date_t;
 #define TME_DATE_MSEC(date) ((date)->wMilliseconds)
 #define TME_DATE_SEC(date) ((date)->wSecond)
@@ -147,10 +148,12 @@ typedef struct tm tme_date_t;
 #define TME_DATE_YEAR(date) (1900 + (date)->tm_year)
 #endif
 
-#if defined(WIN32) || defined(_TME_HAVE_GMTIME_R) || defined(_TME_HAVE_GMTIME_S) || defined(_TME_HAVE_GMTIME)
+#define tme_date_unref tme_free
+
+#if defined(NME_WIN32_DATE_TIME) || defined(_TME_HAVE_GMTIME_R) || defined(_TME_HAVE_GMTIME_S) || defined(_TME_HAVE_GMTIME)
 static _tme_inline tme_date_t *tme_time_get_date(tme_time_t time) {
-  tme_date_t *date = tme_new(tme_date_t, 1);
-#ifdef WIN32
+  tme_date_t *date;
+#ifdef NME_WIN32_DATE_TIME
   FILETIME filetime;
   ULARGE_INTEGER _time;
 #ifdef TME_HAVE_INT64_T
@@ -163,14 +166,17 @@ static _tme_inline tme_date_t *tme_time_get_date(tme_time_t time) {
   filetime.dwLowDateTime = _time.u.LowPart;
   return (FileTimeToSystemTime(&filetime, date)) ? (date) : (NULL);
 #else
-  time_t sec = TME_TIME_GET_SEC(time);
+  time_t sec = time / TME_FRAC_PER_SEC;
 #ifdef _TME_HAVE_GMTIME_S
+  date = tme_new(tme_date_t, 1);
   gmtime_s(date, &sec);
   return date;
 #elif defined(_TME_HAVE_GMTIME_R)
+  date = tme_new(tme_date_t, 1);
   return gmtime_r(&sec, date);
 #else
-  tme_free(date);
+#undef tme_date_unref
+#define tme_date_unref(x)
   return date = gmtime(&sec);
 #endif
 #endif
@@ -178,8 +184,6 @@ static _tme_inline tme_date_t *tme_time_get_date(tme_time_t time) {
 #else
 #error "No time-to-date function available on system"
 #endif
-
-#define tme_date_unref tme_free
 
 /* threads: */
 typedef void *_tme_thret;
