@@ -133,7 +133,7 @@ typedef SYSTEMTIME tme_date_t;
 #define TME_DATE_HOUR(date) ((date)->wHour)
 #define TME_DATE_WDAY(date) ((date)->wDayOfWeek)
 #define TME_DATE_MDAY(date) ((date)->wDay)
-#define TME_DATE_MONTH(date) ((date)->wMonth + 1)
+#define TME_DATE_MONTH(date) ((date)->wMonth)
 #define TME_DATE_YEAR(date) ((date)->wYear)
 #else
 typedef struct tm tme_date_t;

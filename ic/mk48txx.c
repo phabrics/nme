@@ -227,14 +227,6 @@ _tme_mk48txx_bus_cycle(void *_mk48txx, struct tme_bus_cycle *cycle_init)
     switch (reg) {
 
     case TME_MK48TXX_REG_WDAY:
-      
-      /* flag that the time-of-day needs to be updated: */
-      mk48txx->tme_mk48txx_tod_update = TRUE;
-
-      /* update the register: */
-      mk48txx->tme_mk48txx_regs[reg] = value;
-      break;
-
     case TME_MK48TXX_REG_HOUR:
     case TME_MK48TXX_REG_MIN:
     case TME_MK48TXX_REG_SEC:
@@ -245,17 +237,7 @@ _tme_mk48txx_bus_cycle(void *_mk48txx, struct tme_bus_cycle *cycle_init)
       /* flag that the time-of-day needs to be updated: */
       mk48txx->tme_mk48txx_tod_update = TRUE;
 
-      /* update the register: */
-      mk48txx->tme_mk48txx_regs[reg] = value;
-      break;
-
     case TME_MK48TXX_REG_CSR:
-
-      /* update the CSR: */
-      mk48txx->tme_mk48txx_regs[TME_MK48TXX_REG_CSR] = value;
-
-      break;
-
     case TME_MK48TXX_REG_ADAY:
     case TME_MK48TXX_REG_AHOUR:
     case TME_MK48TXX_REG_AMIN:
@@ -295,11 +277,6 @@ _tme_mk48txx_bus_cycle(void *_mk48txx, struct tme_bus_cycle *cycle_init)
     case TME_MK48TXX_REG_WDOG:
     case TME_MK48TXX_REG_INTR:
     case TME_MK48TXX_REG_FLAGS:
-
-      /* read the register: */
-      value = mk48txx->tme_mk48txx_regs[reg];
-      break;
-
     case TME_MK48TXX_REG_CSR:
 
       /* read the register: */

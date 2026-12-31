@@ -130,6 +130,9 @@ _tme_mm58167_bus_cycle(void *_mm58167, struct tme_bus_cycle *cycle_init)
   now = tme_thread_get_time();
   //  TME_TIME_SET_MSEC(now, TME_TIME_GET_MSEC(now));
 
+  /* get the converted time: */
+  now_date = mm58167->tme_mm58167_sampled_date;
+
   /* if the seconds value has changed, convert it, and an update is
      rippling through the system: */
   if (TME_TIME_GET_SEC(now)
@@ -139,25 +142,23 @@ _tme_mm58167_bus_cycle(void *_mm58167, struct tme_bus_cycle *cycle_init)
       tme_mutex_unlock(&mm58167->tme_mm58167_mutex);
       return (EIO);
     }
-    if (now_date != mm58167->tme_mm58167_sampled_date) {
-      tme_date_unref(now_date);
-      mm58167->tme_mm58167_sampled_date = now_date;
-    }
   }
-
   /* otherwise, if the centiseconds value has changed, an update
      is also rippling through the system: */
   else if ((TME_TIME_GET_MSEC(now) / 10)
 	   != (TME_TIME_GET_MSEC(mm58167->tme_mm58167_sampled_time) / 10)) {
+    
     mm58167->tme_mm58167_status |= TME_MM58167_STATUS_RIPPLING;
+  }
+  
+  if (now_date != mm58167->tme_mm58167_sampled_date) {
+    tme_date_unref(mm58167->tme_mm58167_sampled_date);
+    mm58167->tme_mm58167_sampled_date = now_date;
   }
 
   /* save the sampled time: */
   mm58167->tme_mm58167_sampled_time = now;
 
-  /* get the converted time: */
-  now_date = mm58167->tme_mm58167_sampled_date;
-    
   /* if this is a write: */
   if (cycle_init->tme_bus_cycle_type == TME_BUS_CYCLE_WRITE) {
 
@@ -191,10 +192,10 @@ _tme_mm58167_bus_cycle(void *_mm58167, struct tme_bus_cycle *cycle_init)
     /* dispatch on the register: */
     switch (reg) {
     case TME_MM58167_REG_MSEC_XXX:
+      value = TME_TIME_GET_MSEC(now);
+      break;
     case TME_MM58167_REG_CSEC:
-      value = TME_DATE_MSEC(now_date);
-      value = (value<1000) ? (value) : (TME_TIME_GET_MSEC(now % TME_FRAC_PER_SEC));
-      if (reg==TME_MM58167_REG_CSEC) value/=10;
+      value = TME_TIME_GET_MSEC(now)/10;
       break;
     case TME_MM58167_REG_SEC:
       value = TME_DATE_SEC(now_date);
